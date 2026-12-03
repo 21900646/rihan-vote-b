@@ -211,10 +211,10 @@
     // 2. 실험 상태 & 행동 로그 스토어 (조건 B 전용)
     // =========================================================================
     const urlParams = new URLSearchParams(window.location.search);
-    const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbx8t6KZqv5IsZFyYIMoL0xjAa8VnA5QU2pU65xko5CTfvRI5xAfS97e0VXlLEKyeSg3hQ/exec';
+    const DEFAULT_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbysleCe8lCSrXl_xO8pmhVLk7TPFIfwOA3cdfgkcG7fkLRnKvrrbGNzpLspHV8tnvrybA/exec';
     const initialWebhookUrl = urlParams.get('webhook')
       ? decodeURIComponent(urlParams.get('webhook'))
-      : (localStorage.getItem('ut_google_webhook') || DEFAULT_WEBHOOK_URL);
+      : DEFAULT_WEBHOOK_URL;
 
     const state = {
       condition: 'B', // 조건 B 전용 고정
@@ -1241,10 +1241,20 @@
 
       try {
         if (state.googleWebhookUrl) {
+          const qs = new URLSearchParams(payload).toString();
+          // 1) GET 쿼리 파라미터 폴백 전송 (리다이렉트 유실 방지)
+          fetch(`${state.googleWebhookUrl}?${qs}`, {
+            method: 'GET',
+            mode: 'no-cors',
+            keepalive: true
+          }).catch(() => {});
+
+          // 2) text/plain POST 전송
           await fetch(state.googleWebhookUrl, {
             method: 'POST',
             mode: 'no-cors',
-            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
             body: JSON.stringify(payload)
           });
         }
